@@ -88,6 +88,17 @@ Tailwind v4 is configured in CSS. The color tokens, fonts and type scale live in
 - No layout shift: the stage is `position: fixed`, reveal elements are hidden in a layout effect before paint, and fonts load through `next/font`.
 - The 3D bundle is code-split and loads after hydration, so it doesn't delay First Contentful Paint.
 
+## Real photos of the gym
+
+The 3D set is modelled on photos of the real interior: wood floor, hexagon LED ceiling, a moss wall with the gold sign and terrarium, green velvet sofas, a teal LED pillar, a yellow ceiling truss and yellow/black equipment. `docs/interior-map.svg` is the top-down plan. It shows each camera stop and which photo covers it.
+
+- **Photo mattes** (`PhotoMatteLayer` in `GymScene.tsx`): when the camera rests at a zone that has a photo, the photo fills the screen. When you scroll on, it fades into the 3D model of the same space. Zone 01 uses `lounge.webp` and zone 02 uses `floor.webp`.
+- **Photo textures**: the terrarium and the gold sign are cut out of the lounge photo and mapped onto the 3D moss wall. The forest mural door is mapped onto the 3D door at the Join stop.
+- **Fallback**: without WebGL, and with reduced motion, the same photos are used as CSS backgrounds.
+- **Configuration**: everything is set in `lib/gymPhotos.ts`. Set `USE_PHOTO_MATTES = false` for pure 3D. To cover zones 03 and 04, take the shots listed on the map, put them in `public/gym/` and add a matte entry.
+
+The originals stay in `/Images`. The web versions were resized or cropped into `public/gym/`.
+
 ## Wiring real bookings
 
 `app/api/booking/route.ts` validates each request and returns a reference number, but it only logs the booking on the server. Connect your CRM, email or booking system where the route says so. The prices, address and hours are sample content: edit them in `lib/plans.ts`.
