@@ -1,40 +1,30 @@
 import type { Metadata, Viewport } from "next";
-import { Big_Shoulders, JetBrains_Mono, Manrope } from "next/font/google";
+import { Archivo, Inter } from "next/font/google";
 import "./globals.css";
 
-const display = Big_Shoulders({
+const display = Archivo({
   subsets: ["latin"],
-  weight: ["600", "800", "900"],
-  variable: "--font-big-shoulders",
-  display: "swap",
-  // No metric overrides exist for this family; use a narrow system fallback.
-  adjustFontFallback: false,
-  fallback: ["Arial Narrow", "Impact", "sans-serif"],
-});
-
-const sans = Manrope({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-manrope",
+  weight: ["600", "700", "800"],
+  variable: "--font-archivo",
   display: "swap",
 });
 
-const mono = JetBrains_Mono({
+const sans = Inter({
   subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-jetbrains",
+  weight: ["400", "500", "600"],
+  variable: "--font-inter",
   display: "swap",
 });
+
+const title = "Iron Forest Gym | Free 3-day trial at a 24/7 strength gym";
+const description =
+  "Calibrated iron, a 40 m sled track, sauna and cold plunge, open 24/7. Try Iron Forest Gym free for three days: no card, no joining fee.";
 
 export const metadata: Metadata = {
-  title: "Iron Forest Gym — Forge Your Strength",
-  description:
-    "Walk the floor before you walk in. Calibrated iron, a 40 m sled track, sauna and cold plunge, and coaches who program for you. Book a free trial pass.",
-  openGraph: {
-    title: "Iron Forest Gym — Forge Your Strength",
-    description: "Take the scroll-through tour, then claim a free trial pass.",
-    type: "website",
-  },
+  title,
+  description,
+  openGraph: { title, description, type: "website", images: ["/gym/lounge.webp"] },
+  twitter: { card: "summary_large_image", title, description },
 };
 
 export const viewport: Viewport = {
@@ -46,7 +36,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable} ${mono.variable}`}>
+    <html lang="en" className={`${display.variable} ${sans.variable}`}>
       <body>{children}</body>
     </html>
   );

@@ -1,26 +1,34 @@
 import { BookingProvider } from "@/components/booking/BookingProvider";
-import { ZoneNav } from "@/components/nav/ZoneNav";
 import { LenisProvider } from "@/components/providers/LenisProvider";
-import { ConditioningZone } from "@/components/sections/ConditioningZone";
-import { Hero } from "@/components/sections/Hero";
-import { MembershipZone } from "@/components/sections/MembershipZone";
-import { RecoveryZone } from "@/components/sections/RecoveryZone";
-import { StrengthZone } from "@/components/sections/StrengthZone";
-import GymWalkthroughCanvas from "@/components/stage/GymWalkthroughCanvas";
+import { FinalCta } from "@/components/site/FinalCta";
+import { Hero } from "@/components/site/Hero";
+import { InsideGym } from "@/components/site/InsideGym";
+import { MobileCtaBar } from "@/components/site/MobileCtaBar";
+import { Plans } from "@/components/site/Plans";
+import { SiteNav } from "@/components/site/SiteNav";
+import { TrialSteps } from "@/components/site/TrialSteps";
+import { Visit } from "@/components/site/Visit";
 
+/**
+ * Conversion order: the offer and its form first, then price, then proof of
+ * the space, then how the trial works, then the practical details.
+ */
 export default function Home() {
   return (
     <LenisProvider>
       <BookingProvider>
-        <GymWalkthroughCanvas />
-        <ZoneNav />
-        <main className="relative z-10">
+        <SiteNav />
+        <main>
           <Hero />
-          <StrengthZone />
-          <ConditioningZone />
-          <RecoveryZone />
-          <MembershipZone />
+          <Plans />
+          <InsideGym />
+          <TrialSteps />
+          <div className="relative z-10 -mt-px bg-charcoal">
+            <Visit />
+            <FinalCta />
+          </div>
         </main>
+        <MobileCtaBar />
       </BookingProvider>
     </LenisProvider>
   );

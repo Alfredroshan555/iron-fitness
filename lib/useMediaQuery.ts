@@ -27,6 +27,3 @@ export function useMediaQuery(query: string): boolean {
 export const useReducedMotion = (): boolean =>
   useMediaQuery("(prefers-reduced-motion: reduce)");
 
-/** Touch-first / narrow devices get the battery-friendly stage profile. */
-export const useIsLowPower = (): boolean =>
-  useMediaQuery("(max-width: 767px), (pointer: coarse)");

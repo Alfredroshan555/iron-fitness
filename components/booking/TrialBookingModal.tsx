@@ -80,21 +80,23 @@ export function TrialBookingModal({ open, options, onClose }: Props) {
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
+    const email = String(fd.get("email") ?? "");
+    const date = String(fd.get("date") ?? "");
     const payload: BookingRequest = {
       name: String(fd.get("name") ?? ""),
-      email: String(fd.get("email") ?? ""),
+      email,
       phone: String(fd.get("phone") ?? ""),
       visitType,
       plan,
-      date: String(fd.get("date") ?? ""),
+      date,
       slot,
       goals,
     };
 
     const next: Errors = {};
     if (payload.name.trim().length < 2) next.name = "Tell us your name";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(payload.email.trim())) next.email = "Enter a valid email";
-    if (!payload.date) next.date = "Pick a date";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) next.email = "Enter a valid email";
+    if (!date) next.date = "Pick a date";
     if (!payload.slot) next.slot = "Pick a time";
     setErrors(next);
     if (Object.keys(next).length > 0) {
@@ -117,7 +119,7 @@ export function TrialBookingModal({ open, options, onClose }: Props) {
         return;
       }
       setReference(json.reference ?? "");
-      setSummary({ date: payload.date, slot: payload.slot });
+      setSummary({ date, slot });
       setStatus("success");
     } catch {
       setStatus("error");
@@ -125,13 +127,13 @@ export function TrialBookingModal({ open, options, onClose }: Props) {
   }
 
   const fieldClass = (key: keyof Errors) =>
-    `w-full rounded-lg border bg-charcoal/70 px-4 py-3 text-bone placeholder:text-ash/60 outline-none transition focus:border-ember focus:ring-2 focus:ring-ember/30 ${
-      errors[key] ? "border-ember" : "border-bone/15"
+    `w-full rounded-xl border bg-charcoal/70 px-4 py-3 text-bone placeholder:text-ash/60 outline-none transition focus:border-gold focus:ring-2 focus:ring-gold/30 ${
+      errors[key] ? "border-gold" : "border-bone/15"
     }`;
 
   const errorText = (key: keyof Errors) =>
     errors[key] ? (
-      <p id={`${uid}-${key}-err`} className="mt-1.5 text-sm text-ember-soft" role="alert">
+      <p id={`${uid}-${key}-err`} className="mt-1.5 text-sm text-gold-soft" role="alert">
         {errors[key]}
       </p>
     ) : null;
@@ -139,7 +141,7 @@ export function TrialBookingModal({ open, options, onClose }: Props) {
   return (
     <dialog
       ref={ref}
-      className="booking glass-strong m-0 ml-auto h-dvh max-h-dvh w-full max-w-lg overflow-hidden rounded-none p-0 text-bone backdrop:bg-transparent max-md:mt-auto max-md:h-[92dvh] max-md:max-w-none max-md:rounded-t-2xl"
+      className="booking glass m-0 ml-auto h-dvh max-h-dvh w-full max-w-lg overflow-hidden rounded-none p-0 text-bone backdrop:bg-transparent max-md:mt-auto max-md:h-[92dvh] max-md:max-w-none max-md:rounded-t-2xl"
       aria-labelledby={`${uid}-title`}
       onClick={(e) => {
         if (e.target === ref.current) ref.current.close();
@@ -148,8 +150,8 @@ export function TrialBookingModal({ open, options, onClose }: Props) {
       <div className="flex h-full flex-col">
         <header className="flex items-start justify-between gap-4 border-b border-bone/10 px-6 py-5 sm:px-8">
           <div>
-            <p className="hud-label text-ember-soft">Free · No card needed</p>
-            <h2 id={`${uid}-title`} className="mt-1 font-display text-3xl font-extrabold uppercase tracking-wide">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold-soft">Free · No card needed</p>
+            <h2 id={`${uid}-title`} className="mt-1 text-2xl font-bold tracking-[-0.02em]">
               {visitType === "trial" ? "Claim your trial pass" : "Book a guided tour"}
             </h2>
           </div>
@@ -166,10 +168,10 @@ export function TrialBookingModal({ open, options, onClose }: Props) {
         <div className="flex-1 overflow-y-auto overscroll-contain px-6 py-6 sm:px-8" data-lenis-prevent>
           {status === "success" && summary ? (
             <div className="flex h-full flex-col items-start justify-center gap-5 py-10" role="status">
-              <span className="grid size-14 place-items-center rounded-full bg-forest text-bone">
+              <span className="grid size-14 place-items-center rounded-full bg-gold text-ink">
                 <Check className="size-7" />
               </span>
-              <h3 className="font-display text-4xl font-extrabold uppercase">You&apos;re on the list</h3>
+              <h3 className="text-3xl font-extrabold">You&apos;re on the list</h3>
               <p className="max-w-sm text-ash">
                 {visitType === "trial" ? "Your 3-day trial pass starts" : "Your guided tour is booked for"}{" "}
                 <strong className="text-bone">
@@ -185,7 +187,7 @@ export function TrialBookingModal({ open, options, onClose }: Props) {
               <dl className="glass w-full rounded-xl p-4 text-sm">
                 <div className="flex justify-between py-1">
                   <dt className="text-ash">Reference</dt>
-                  <dd className="font-mono">{reference}</dd>
+                  <dd className="tabular-nums">{reference}</dd>
                 </div>
                 <div className="flex justify-between py-1">
                   <dt className="text-ash">Where</dt>
@@ -197,15 +199,15 @@ export function TrialBookingModal({ open, options, onClose }: Props) {
               <button
                 type="button"
                 onClick={() => ref.current?.close()}
-                className="rounded-full bg-ember px-6 py-3 font-semibold text-charcoal transition hover:bg-ember-soft"
+                className="rounded-full bg-gold px-6 py-3 font-semibold text-charcoal transition hover:bg-gold-soft"
               >
-                Back to the tour
+                Back to the site
               </button>
             </div>
           ) : (
             <form id={`${uid}-form`} noValidate onSubmit={handleSubmit} className="space-y-6">
               <fieldset>
-                <legend className="hud-label mb-3 text-ash">Visit type</legend>
+                <legend className="text-xs font-semibold uppercase tracking-[0.18em] mb-3 text-ash">Visit type</legend>
                 <div className="grid grid-cols-2 gap-3">
                   {(
                     [
@@ -215,8 +217,8 @@ export function TrialBookingModal({ open, options, onClose }: Props) {
                   ).map((v) => (
                     <label
                       key={v.id}
-                      className={`cursor-pointer rounded-xl border p-4 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ember ${
-                        visitType === v.id ? "border-ember bg-ember/10" : "border-bone/15 hover:border-bone/30"
+                      className={`cursor-pointer rounded-xl border p-4 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold ${
+                        visitType === v.id ? "border-gold bg-gold/10" : "border-bone/15 hover:border-bone/30"
                       }`}
                     >
                       <input
@@ -314,7 +316,7 @@ export function TrialBookingModal({ open, options, onClose }: Props) {
                   >
                     {PLANS.map((p) => (
                       <option key={p.id} value={p.id}>
-                        {p.name} membership
+                        {p.name} mgoldship
                       </option>
                     ))}
                   </select>
@@ -330,8 +332,8 @@ export function TrialBookingModal({ open, options, onClose }: Props) {
                       type="button"
                       aria-pressed={slot === s}
                       onClick={() => setSlot(s)}
-                      className={`rounded-full border px-4 py-2 font-mono text-sm transition ${
-                        slot === s ? "border-ember bg-ember text-charcoal" : "border-bone/15 hover:border-bone/40"
+                      className={`rounded-full border px-4 py-2 text-sm tabular-nums transition ${
+                        slot === s ? "border-gold bg-gold text-charcoal" : "border-bone/15 hover:border-bone/40"
                       }`}
                     >
                       {s}
@@ -353,7 +355,7 @@ export function TrialBookingModal({ open, options, onClose }: Props) {
                       aria-pressed={goals.includes(g)}
                       onClick={() => toggleGoal(g)}
                       className={`rounded-full border px-3.5 py-1.5 text-sm transition ${
-                        goals.includes(g) ? "border-forest-bright bg-forest text-bone" : "border-bone/15 text-ash hover:text-bone"
+                        goals.includes(g) ? "border-gold bg-gold/15 text-gold" : "border-bone/15 text-ash hover:text-bone"
                       }`}
                     >
                       {g}
@@ -363,7 +365,7 @@ export function TrialBookingModal({ open, options, onClose }: Props) {
               </fieldset>
 
               {status === "error" && (
-                <p className="rounded-lg border border-ember/40 bg-ember/10 px-4 py-3 text-sm" role="alert">
+                <p className="rounded-lg border border-gold/40 bg-gold/10 px-4 py-3 text-sm" role="alert">
                   Something went wrong sending your booking. Check the fields above or call us on {LOCATION.phone}.
                 </p>
               )}
@@ -381,7 +383,7 @@ export function TrialBookingModal({ open, options, onClose }: Props) {
               type="submit"
               form={`${uid}-form`}
               disabled={status === "submitting"}
-              className="inline-flex items-center gap-2 rounded-full bg-ember px-6 py-3 font-semibold text-charcoal transition hover:bg-ember-soft disabled:opacity-70"
+              className="inline-flex items-center gap-2 rounded-full bg-gold px-6 py-3 font-semibold text-charcoal transition hover:bg-gold-soft disabled:opacity-70"
             >
               {status === "submitting" ? (
                 <Loader2 className="size-4 animate-spin" aria-hidden="true" />

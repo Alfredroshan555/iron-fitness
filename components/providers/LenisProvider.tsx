@@ -10,20 +10,17 @@ import {
   useEffect,
   useMemo,
   useRef,
-  useState,
   type ReactNode,
 } from "react";
-import { ZONES } from "@/lib/zones";
-import { scrollState } from "@/lib/scrollState";
 import { useReducedMotion } from "@/lib/useMediaQuery";
 
 gsap.registerPlugin(ScrollTrigger);
 
 interface ScrollContextValue {
-  activeZone: number;
   reducedMotion: boolean;
-  scrollToZone: (index: number) => void;
-  /** Pause / resume smooth scroll, e.g. while a modal is open. */
+  /** Smoothly scroll to a section id and move focus to its heading. */
+  scrollToSection: (id: string) => void;
+  /** Pause / resume scrolling, e.g. while the booking drawer is open. */
   setScrollLocked: (locked: boolean) => void;
 }
 
@@ -35,39 +32,28 @@ export function useScrollEngine(): ScrollContextValue {
   return ctx;
 }
 
+const NAV_OFFSET = -88;
+
 /**
  * One scroll engine for the whole page.
  *
- * - Lenis smooths wheel input but leaves native scrolling in charge, so
- *   keyboard (Space, PageUp/Down, arrows, Tab focus) and screen readers work
- *   untouched. Touch uses native momentum (`syncTouch: false`), which avoids
- *   the iOS Safari / Android Chrome hijacking problems.
- * - Lenis is driven by GSAP's ticker, so ScrollTrigger and Lenis share one
- *   rAF loop and never drift by a frame.
- * - Per-zone ScrollTriggers write into `scrollState` (read by the WebGL loop)
- *   and update `activeZone` for the navigation.
+ * Lenis smooths wheel input only. Native scrolling stays in charge, so the
+ * keyboard (Space, PageUp/Down, arrows, Tab) and screen readers behave as
+ * normal, and touch keeps native momentum (`syncTouch: false`), so iOS Safari
+ * and Android Chrome are never hijacked. Lenis runs on GSAP's ticker, so it and
+ * ScrollTrigger share one rAF loop.
  */
 export function LenisProvider({ children }: { children: ReactNode }) {
   const reducedMotion = useReducedMotion();
   const lenisRef = useRef<Lenis | null>(null);
-  const [activeZone, setActiveZone] = useState(0);
 
-  // Smooth scroll engine (skipped entirely for reduced motion).
   useEffect(() => {
     if (reducedMotion) return;
 
-    const lenis = new Lenis({
-      lerp: 0.09,
-      smoothWheel: true,
-      syncTouch: false,
-      wheelMultiplier: 1,
-    });
+    const lenis = new Lenis({ lerp: 0.1, smoothWheel: true, syncTouch: false });
     lenisRef.current = lenis;
 
-    const onScroll = (instance: Lenis) => {
-      scrollState.velocity = instance.velocity;
-      ScrollTrigger.update();
-    };
+    const onScroll = () => ScrollTrigger.update();
     lenis.on("scroll", onScroll);
 
     const tick = (time: number) => lenis.raf(time * 1000);
@@ -79,65 +65,29 @@ export function LenisProvider({ children }: { children: ReactNode }) {
       lenis.off("scroll", onScroll);
       lenis.destroy();
       lenisRef.current = null;
-      scrollState.velocity = 0;
     };
   }, [reducedMotion]);
 
-  // Zone tracking. Runs after children mount, so every [data-zone] exists.
+  // Fonts and images can change section heights after first layout.
   useEffect(() => {
-    const triggers: ScrollTrigger[] = [];
-
-    ZONES.forEach((zone) => {
-      const el = document.getElementById(zone.anchor);
-      if (!el) return;
-      triggers.push(
-        ScrollTrigger.create({
-          trigger: el,
-          start: "top center",
-          end: "bottom center",
-          onUpdate: (self) => {
-            scrollState.zoneFloat = zone.index + self.progress;
-          },
-          onToggle: (self) => {
-            if (self.isActive) setActiveZone(zone.index);
-          },
-        }),
-      );
-    });
-
-    triggers.push(
-      ScrollTrigger.create({
-        start: 0,
-        end: "max",
-        onUpdate: (self) => {
-          scrollState.progress = self.progress;
-        },
-      }),
-    );
-
-    // Fonts can change section heights after first layout.
     const refresh = () => ScrollTrigger.refresh();
     void document.fonts.ready.then(refresh);
-
-    return () => triggers.forEach((t) => t.kill());
+    window.addEventListener("load", refresh);
+    return () => window.removeEventListener("load", refresh);
   }, []);
 
-  const scrollToZone = useCallback(
-    (index: number) => {
-      const zone = ZONES[index];
-      if (!zone) return;
-      const el = document.getElementById(zone.anchor);
+  const scrollToSection = useCallback(
+    (id: string) => {
+      const el = document.getElementById(id);
       if (!el) return;
-
-      const focusHeading = () => {
-        const heading = el.querySelector<HTMLElement>("[data-zone-heading]");
-        heading?.focus({ preventScroll: true });
-      };
+      const focusHeading = () =>
+        el.querySelector<HTMLElement>("[data-heading]")?.focus({ preventScroll: true });
 
       const lenis = lenisRef.current;
       if (lenis && !reducedMotion) {
         lenis.scrollTo(el, {
-          duration: 1.6,
+          offset: NAV_OFFSET,
+          duration: 1.2,
           easing: (t) => 1 - Math.pow(1 - t, 4),
           onComplete: focusHeading,
         });
@@ -145,6 +95,7 @@ export function LenisProvider({ children }: { children: ReactNode }) {
         el.scrollIntoView({ behavior: "auto", block: "start" });
         focusHeading();
       }
+      history.replaceState(null, "", `#${id}`);
     },
     [reducedMotion],
   );
@@ -157,8 +108,8 @@ export function LenisProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<ScrollContextValue>(
-    () => ({ activeZone, reducedMotion, scrollToZone, setScrollLocked }),
-    [activeZone, reducedMotion, scrollToZone, setScrollLocked],
+    () => ({ reducedMotion, scrollToSection, setScrollLocked }),
+    [reducedMotion, scrollToSection, setScrollLocked],
   );
 
   return <ScrollContext.Provider value={value}>{children}</ScrollContext.Provider>;

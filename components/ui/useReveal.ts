@@ -2,51 +2,88 @@
 
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useLayoutEffect, useEffect, type RefObject } from "react";
-import { useScrollEngine } from "@/components/providers/LenisProvider";
+import { useEffect, useLayoutEffect, type RefObject } from "react";
 
 gsap.registerPlugin(ScrollTrigger);
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
+const FULL_MOTION = "(prefers-reduced-motion: no-preference)";
+const REDUCED = "(prefers-reduced-motion: reduce)";
+const DESKTOP = "(min-width: 768px) and (prefers-reduced-motion: no-preference)";
+
 /**
- * Scroll-triggered reveal for every `[data-reveal]` descendant of `scope`.
+ * Scroll motion for everything inside `scope`:
  *
- * Elements are visible in the server HTML (no FOUC, no CLS, readable without
- * JS). On the client they are hidden in a layout effect, before paint, and
- * revealed as they enter. Reduced motion gets a plain opacity fade.
- * `gsap.context` reverts every tween and ScrollTrigger on unmount.
+ * - `[data-reveal]` fades and rises 28px once, when it enters the viewport.
+ * - `[data-reveal-group]` does the same for its direct children, 100ms apart.
+ * - `[data-parallax]` (desktop only) drifts a photo a few percent while it
+ *   crosses the viewport. The image is oversized by its container's CSS.
+ *
+ * Content is visible in the server HTML, so nothing is lost without JS. It is
+ * hidden in a layout effect before first paint and revealed on scroll. With
+ * reduced motion, reveals become a short opacity fade and parallax is off.
+ * `gsap.matchMedia` reverts every tween and trigger on unmount.
  */
 export function useReveal(scope: RefObject<HTMLElement | null>): void {
-  const { reducedMotion } = useScrollEngine();
-
   useIsoLayoutEffect(() => {
     const root = scope.current;
     if (!root) return;
 
-    const ctx = gsap.context(() => {
-      const items = gsap.utils.toArray<HTMLElement>("[data-reveal]", root);
-      items.forEach((el) => {
-        const delay = Number(el.dataset.revealDelay ?? 0);
+    const mm = gsap.matchMedia(root);
+
+    const reveal = (y: number, duration: number) => {
+      const once = { start: "top 88%", once: true } as const;
+
+      gsap.utils.toArray<HTMLElement>("[data-reveal]", root).forEach((el) => {
         gsap.fromTo(
           el,
-          reducedMotion ? { autoAlpha: 0 } : { autoAlpha: 0, y: 36 },
+          { autoAlpha: 0, y },
           {
             autoAlpha: 1,
             y: 0,
-            duration: reducedMotion ? 0.4 : 1.1,
-            delay,
+            duration,
+            delay: Number(el.dataset.revealDelay ?? 0),
             ease: "expo.out",
-            scrollTrigger: {
-              trigger: el,
-              start: "top 88%",
-              toggleActions: "play none none reverse",
-            },
+            scrollTrigger: { trigger: el, ...once },
           },
         );
       });
-    }, root);
 
-    return () => ctx.revert();
-  }, [scope, reducedMotion]);
+      gsap.utils.toArray<HTMLElement>("[data-reveal-group]", root).forEach((group) => {
+        gsap.fromTo(
+          group.children,
+          { autoAlpha: 0, y },
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration,
+            stagger: 0.1,
+            ease: "expo.out",
+            scrollTrigger: { trigger: group, ...once },
+          },
+        );
+      });
+    };
+
+    mm.add(FULL_MOTION, () => reveal(28, 0.9));
+    mm.add(REDUCED, () => reveal(0, 0.4));
+
+    mm.add(DESKTOP, () => {
+      gsap.utils.toArray<HTMLElement>("[data-parallax]", root).forEach((el) => {
+        const amount = Number(el.dataset.parallax || 6);
+        gsap.fromTo(
+          el,
+          { yPercent: -amount },
+          {
+            yPercent: amount,
+            ease: "none",
+            scrollTrigger: { trigger: el.parentElement ?? el, start: "top bottom", end: "bottom top", scrub: true },
+          },
+        );
+      });
+    });
+
+    return () => mm.revert();
+  }, [scope]);
 }
